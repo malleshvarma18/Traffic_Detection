@@ -1,0 +1,105 @@
+{
+  "version": "5.0.0",
+  "flags": {},
+  "shapes": [
+    {
+      "label": "road_area",
+      "points": [
+        [455.0, 315.0],
+        [775.0, 315.0],
+        [930.0, 500.0],
+        [1200.0, 875.0],
+        [225.0, 875.0],
+        [355.0, 520.0]
+      ],
+      "group_id": null,
+      "shape_type": "polygon",
+      "flags": {}
+    },
+    {
+      "label": "lane_1",
+      "points": [
+        [455.0, 315.0],
+        [508.0, 315.0],
+        [440.0, 520.0],
+        [395.0, 875.0],
+        [225.0, 875.0],
+        [355.0, 520.0]
+      ],
+      "group_id": null,
+      "shape_type": "polygon",
+      "flags": {}
+    },
+    {
+      "label": "lane_2",
+      "points": [
+        [508.0, 315.0],
+        [562.0, 315.0],
+        [525.0, 520.0],
+        [555.0, 875.0],
+        [395.0, 875.0],
+        [440.0, 520.0]
+      ],
+      "group_id": null,
+      "shape_type": "polygon",
+      "flags": {}
+    },
+    {
+      "label": "lane_3",
+      "points": [
+        [562.0, 315.0],
+        [618.0, 315.0],
+        [615.0, 520.0],
+        [700.0, 875.0],
+        [555.0, 875.0],
+        [525.0, 520.0]
+      ],
+      "group_id": null,
+      "shape_type": "polygon",
+      "flags": {}
+    },
+    {
+      "label": "lane_4",
+      "points": [
+        [640.0, 315.0],
+        [708.0, 315.0],
+        [765.0, 520.0],
+        [970.0, 875.0],
+        [745.0, 875.0],
+        [660.0, 520.0]
+      ],
+      "group_id": null,
+      "shape_type": "polygon",
+      "flags": {}
+    },
+    {
+      "label": "lane_5",
+      "points": [
+        [708.0, 315.0],
+        [775.0, 315.0],
+        [930.0, 500.0],
+        [1200.0, 875.0],
+        [970.0, 875.0],
+        [765.0, 520.0]
+      ],
+      "group_id": null,
+      "shape_type": "polygon",
+      "flags": {}
+    },
+    {
+      "label": "real_length",
+      "points": [
+        [625.0, 315.0],
+        [640.0, 520.0],
+        [722.0, 875.0]
+      ],
+      "group_id": null,
+      "shape_type": "linestrip",
+      "flags": {}
+    }
+  ],
+  "imagePath": "vehicle_01.jpg",
+  "imageData": null,
+  "imageHeight": 960,
+  "imageWidth": 1280
+}

@@ -1,0 +1,8 @@
+frame_index,source_name,anchor_mode,total_detections,roi_vehicle_count,smoothed_count,pce_count,smoothed_pce_count,unique_tracked_vehicles,road_length_m,num_lanes,density_veh_per_km,density_per_lane,pce_density_per_km,pce_density_per_lane,congestion_level,class_counts,center_roi_count,center_vs_ground_mismatches
+0,vehicle_01.jpg,compare,1,1,1.0,1.0,1.0,0,55.86,5,17.9,3.58,17.9,3.58,Free Flow,"{""car"": 1}",1,0
+1,vehicle_02.jpg,compare,4,4,4.0,5.5,5.5,0,55.86,5,71.61,14.32,98.46,19.69,Moderate,"{""car"": 3, ""truck"": 1}",4,1
+2,vehicle_03.jpg,compare,4,4,4.0,5.5,5.5,0,55.86,5,71.61,14.32,98.46,19.69,Moderate,"{""car"": 3, ""truck"": 1}",4,1
+3,vehicle_04.jpg,compare,1,0,0.0,0.0,0.0,0,55.86,5,0.0,0.0,0.0,0.0,Free Flow,{},0,0
+4,vehicle_05.jpg,compare,2,2,2.0,2.0,2.0,0,55.86,5,35.8,7.16,35.8,7.16,Free Flow,"{""car"": 2}",2,0
+5,vehicle_06.jpg,compare,4,1,1.0,1.0,1.0,0,55.86,5,17.9,3.58,17.9,3.58,Free Flow,"{""car"": 1}",1,0
+6,vehicle_07.jpg,compare,5,5,5.0,8.0,8.0,0,55.86,5,89.51,17.9,143.21,28.64,Heavy,"{""bus"": 1, ""car"": 3, ""truck"": 1}",4,1

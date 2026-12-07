@@ -1,0 +1,8 @@
+frame_index,source_name,anchor_mode,total_detections,roi_vehicle_count,smoothed_count,pce_count,smoothed_pce_count,unique_tracked_vehicles,road_length_m,num_lanes,density_veh_per_km,density_per_lane,pce_density_per_km,pce_density_per_lane,congestion_level,class_counts,center_roi_count,center_vs_ground_mismatches
+0,vehicle_01.jpg,compare,14,9,9.0,9.0,9.0,0,55.86,5,161.11,32.22,161.11,32.22,Heavy,"{""vehicle"": 9}",9,2
+1,vehicle_02.jpg,compare,32,18,18.0,18.0,18.0,0,55.86,5,322.22,64.44,322.22,64.44,Congested,"{""vehicle"": 18}",15,4
+2,vehicle_03.jpg,compare,32,18,18.0,18.0,18.0,0,55.86,5,322.22,64.44,322.22,64.44,Congested,"{""vehicle"": 18}",15,4
+3,vehicle_04.jpg,compare,14,12,12.0,12.0,12.0,0,55.86,5,214.82,42.96,214.82,42.96,Congested,"{""vehicle"": 12}",12,1
+4,vehicle_05.jpg,compare,18,11,11.0,11.0,11.0,0,55.86,5,196.91,39.38,196.91,39.38,Congested,"{""vehicle"": 11}",9,4
+5,vehicle_06.jpg,compare,27,21,21.0,21.0,21.0,0,55.86,5,375.93,75.19,375.93,75.19,Congested,"{""vehicle"": 21}",21,4
+6,vehicle_07.jpg,compare,19,8,8.0,8.0,8.0,0,55.86,5,143.21,28.64,143.21,28.64,Heavy,"{""vehicle"": 8}",7,4

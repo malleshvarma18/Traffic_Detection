@@ -1,0 +1,36 @@
+frame_index,source_name,lane_name,length_m,vehicle_count,center_vehicle_count,pce_count,density_veh_per_km,density_pce_per_km,congestion_level,class_counts
+0,vehicle_01.jpg,lane_1,56.64,0,0,0.0,0.0,0.0,Free Flow,{}
+0,vehicle_01.jpg,lane_2,56.36,0,0,0.0,0.0,0.0,Free Flow,{}
+0,vehicle_01.jpg,lane_3,56.05,0,0,0.0,0.0,0.0,Free Flow,{}
+0,vehicle_01.jpg,lane_4,55.57,0,0,0.0,0.0,0.0,Free Flow,{}
+0,vehicle_01.jpg,lane_5,55.31,1,1,1.0,18.08,18.08,Moderate,"{""car"": 1}"
+1,vehicle_02.jpg,lane_1,56.64,1,1,1.0,17.66,17.66,Moderate,"{""car"": 1}"
+1,vehicle_02.jpg,lane_2,56.36,0,0,0.0,0.0,0.0,Free Flow,{}
+1,vehicle_02.jpg,lane_3,56.05,0,0,0.0,0.0,0.0,Free Flow,{}
+1,vehicle_02.jpg,lane_4,55.57,2,1,3.5,35.99,62.99,Congested,"{""car"": 1, ""truck"": 1}"
+1,vehicle_02.jpg,lane_5,55.31,0,1,0.0,0.0,0.0,Free Flow,{}
+2,vehicle_03.jpg,lane_1,56.64,1,1,1.0,17.66,17.66,Moderate,"{""car"": 1}"
+2,vehicle_03.jpg,lane_2,56.36,0,0,0.0,0.0,0.0,Free Flow,{}
+2,vehicle_03.jpg,lane_3,56.05,0,0,0.0,0.0,0.0,Free Flow,{}
+2,vehicle_03.jpg,lane_4,55.57,2,1,3.5,35.99,62.99,Congested,"{""car"": 1, ""truck"": 1}"
+2,vehicle_03.jpg,lane_5,55.31,0,1,0.0,0.0,0.0,Free Flow,{}
+3,vehicle_04.jpg,lane_1,56.64,0,0,0.0,0.0,0.0,Free Flow,{}
+3,vehicle_04.jpg,lane_2,56.36,0,0,0.0,0.0,0.0,Free Flow,{}
+3,vehicle_04.jpg,lane_3,56.05,0,0,0.0,0.0,0.0,Free Flow,{}
+3,vehicle_04.jpg,lane_4,55.57,0,0,0.0,0.0,0.0,Free Flow,{}
+3,vehicle_04.jpg,lane_5,55.31,0,0,0.0,0.0,0.0,Free Flow,{}
+4,vehicle_05.jpg,lane_1,56.64,0,0,0.0,0.0,0.0,Free Flow,{}
+4,vehicle_05.jpg,lane_2,56.36,0,0,0.0,0.0,0.0,Free Flow,{}
+4,vehicle_05.jpg,lane_3,56.05,0,0,0.0,0.0,0.0,Free Flow,{}
+4,vehicle_05.jpg,lane_4,55.57,0,0,0.0,0.0,0.0,Free Flow,{}
+4,vehicle_05.jpg,lane_5,55.31,2,2,2.0,36.16,36.16,Congested,"{""car"": 2}"
+5,vehicle_06.jpg,lane_1,56.64,0,0,0.0,0.0,0.0,Free Flow,{}
+5,vehicle_06.jpg,lane_2,56.36,0,0,0.0,0.0,0.0,Free Flow,{}
+5,vehicle_06.jpg,lane_3,56.05,1,1,1.0,17.84,17.84,Moderate,"{""car"": 1}"
+5,vehicle_06.jpg,lane_4,55.57,0,0,0.0,0.0,0.0,Free Flow,{}
+5,vehicle_06.jpg,lane_5,55.31,0,0,0.0,0.0,0.0,Free Flow,{}
+6,vehicle_07.jpg,lane_1,56.64,0,0,0.0,0.0,0.0,Free Flow,{}
+6,vehicle_07.jpg,lane_2,56.36,0,0,0.0,0.0,0.0,Free Flow,{}
+6,vehicle_07.jpg,lane_3,56.05,0,0,0.0,0.0,0.0,Free Flow,{}
+6,vehicle_07.jpg,lane_4,55.57,0,0,0.0,0.0,0.0,Free Flow,{}
+6,vehicle_07.jpg,lane_5,55.31,2,1,5.0,36.16,90.4,Congested,"{""bus"": 1, ""truck"": 1}"

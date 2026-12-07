@@ -1,0 +1,8 @@
+frame_index,source_name,total_detections,center_roi_count,ground_roi_count,center_vs_ground_mismatches
+0,vehicle_01.jpg,14,9,9,2
+1,vehicle_02.jpg,32,15,18,4
+2,vehicle_03.jpg,32,15,18,4
+3,vehicle_04.jpg,14,12,12,1
+4,vehicle_05.jpg,18,9,11,4
+5,vehicle_06.jpg,27,21,21,4
+6,vehicle_07.jpg,19,7,8,4
