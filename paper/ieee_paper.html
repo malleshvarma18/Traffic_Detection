@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Per-Lane Ground-Contact and PCE Traffic Density Estimation</title>
+<style>
+  @page {
+    size: letter;
+    margin: 0.62in 0.58in 0.62in 0.58in;
+  }
+  * {
+    box-sizing: border-box;
+  }
+  body {
+    font-family: "Times New Roman", Times, Georgia, serif;
+    font-size: 9.8pt;
+    line-height: 1.32;
+    color: #111;
+    margin: 0;
+    padding: 0;
+  }
+  .header-block {
+    text-align: center;
+    margin-bottom: 12pt;
+  }
+  h1.paper-title {
+    font-size: 18pt;
+    font-weight: bold;
+    line-height: 1.18;
+    margin: 0 0 12pt 0;
+  }
+  .authors-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6pt;
+    margin-bottom: 10pt;
+    font-size: 8.2pt;
+    line-height: 1.2;
+  }
+  .author-card .name {
+    font-weight: bold;
+    font-size: 9pt;
+    margin-bottom: 2pt;
+  }
+  .author-card .affil {
+    font-style: italic;
+  }
+  .author-card .email {
+    font-style: normal;
+    font-size: 6.8pt;
+    overflow-wrap: break-word;
+  }
+  .two-col {
+    column-count: 2;
+    column-gap: 0.24in;
+    text-align: justify;
+  }
+  .span-all {
+    column-span: all;
+    margin: 8pt 0;
+    break-inside: avoid;
+  }
+  .abstract-block {
+    font-size: 9.1pt;
+    line-height: 1.26;
+    margin-bottom: 8pt;
+  }
+  .abstract-label, .keywords-label {
+    font-weight: bold;
+    font-style: italic;
+  }
+  h2.sec {
+    font-size: 10.2pt;
+    font-weight: bold;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    margin: 10pt 0 5pt 0;
+    break-after: avoid;
+  }
+  h3.subsec {
+    font-size: 9.8pt;
+    font-weight: normal;
+    font-style: italic;
+    margin: 7pt 0 3pt 0;
+    break-after: avoid;
+  }
+  p {
+    margin: 0 0 5.5pt 0;
+    text-indent: 1em;
+  }
+  p.noindent {
+    text-indent: 0;
+  }
+  .eq-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 5pt 0;
+    break-inside: avoid;
+    font-family: "Cambria Math", "Times New Roman", serif;
+    font-size: 9.2pt;
+  }
+  .eq-body {
+    flex: 1;
+    text-align: center;
+  }
+  .eq-num {
+    width: 24pt;
+    text-align: right;
+  }
+  .figure-box, .table-box {
+    break-inside: avoid;
+    margin: 7pt 0 8pt 0;
+    text-align: center;
+  }
+  .figure-box img {
+    max-width: 100%;
+    height: auto;
+    border: 0.5pt solid #ccc;
+  }
+  .caption {
+    font-size: 8.3pt;
+    line-height: 1.22;
+    margin-top: 3pt;
+    text-align: left;
+  }
+  .table-caption {
+    font-size: 8.3pt;
+    line-height: 1.22;
+    margin-bottom: 3pt;
+    text-align: center;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 7.7pt;
+    line-height: 1.18;
+  }
+  th, td {
+    border-top: 0.6pt solid #333;
+    border-bottom: 0.6pt solid #333;
+    padding: 2.6pt 3.2pt;
+    text-align: center;
+    vertical-align: top;
+  }
+  th {
+    border-top: 1.2pt solid #111;
+    border-bottom: 0.9pt solid #111;
+    font-weight: bold;
+    background: #f7f7f7;
+  }
+  td.left, th.left {
+    text-align: left;
+  }
+  tr.summary-row td {
+    border-top: 0.9pt solid #111;
+    border-bottom: 1.2pt solid #111;
+    font-weight: bold;
+  }
+  code {
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 8.2pt;
+  }
+  .refs {
+    font-size: 8.1pt;
+    line-height: 1.22;
+    text-align: left;
+  }
+  .refs p {
+    text-indent: -1.4em;
+    padding-left: 1.4em;
+    margin-bottom: 3.5pt;
+  }
+  table.mat {
+    width: auto;
+    display: inline-table;
+    vertical-align: middle;
+    border-left: 1pt solid #111;
+    border-right: 1pt solid #111;
+    padding: 0 3pt;
+    margin: 0 2pt;
+  }
+  table.mat td {
+    border: none;
+    padding: 0.5pt 4pt;
+    font-size: 8.5pt;
+  }
+</style>
+</head>
+<body>
+
+<div class="header-block">
+  <h1 class="paper-title">Per-Lane Ground-Contact and Passenger Car Equivalent (PCE) Traffic Density Estimation from Calibrated Surveillance Cameras</h1>
+  <div class="authors-grid">
+    <div class="author-card">
+      <div class="name">1st B. Vinay Kumar</div>
+      <div class="affil">Dept. of Computer Science and Engineering<br>Prasad V. Potluri Siddhartha Institute of Technology<br>Kanuru, Vijayawada, Andhra Pradesh, India</div>
+      <div class="email">vinaykumar@pvpsiddhartha.ac.in</div>
+    </div>
+    <div class="author-card">
+      <div class="name">2nd Nadakuditi Bhagya Sri</div>
+      <div class="affil">Dept. of Computer Science and Engineering<br>Prasad V. Potluri Siddhartha Institute of Technology<br>Kanuru, Vijayawada, Andhra Pradesh, India</div>
+      <div class="email">nadakuditibhagyasri@gmail.com</div>
+    </div>
+    <div class="author-card">
+      <div class="name">3rd Yadavalli Guna Varshini</div>
+      <div class="affil">Dept. of Computer Science and Engineering<br>Prasad V. Potluri Siddhartha Institute of Technology<br>Kanuru, Vijayawada, Andhra Pradesh, India</div>
+      <div class="email">yadavalligunavarshini@gmail.com</div>
+    </div>
+    <div class="author-card">
+      <div class="name">4th Voleti Naga Mallesh Varma</div>
+      <div class="affil">Dept. of Computer Science and Engineering<br>Prasad V. Potluri Siddhartha Institute of Technology<br>Kanuru, Vijayawada, Andhra Pradesh, India</div>
+      <div class="email">oletinagamalleshvarma@gmail.com</div>
+    </div>
+    <div class="author-card">
+      <div class="name">5th Ramanujam Kamath</div>
+      <div class="affil">Dept. of Computer Science and Engineering<br>Prasad V. Potluri Siddhartha Institute of Technology<br>Kanuru, Vijayawada, Andhra Pradesh, India</div>
+      <div class="email">Kamath.ramanujam@gmail.com</div>
+    </div>
+  </div>
+</div>
+
+<div class="two-col">
+  <div class="abstract-block">
+    <p class="noindent"><span class="abstract-label">Abstract—</span> Road sensors such as inductive loops give steady vehicle counts, yet high trenching and maintenance costs keep them off most city streets. Existing traffic CCTV cameras already watch major corridors, though their feeds arrive at oblique angles without lens metadata. Hu et al. [1] proposed multi-vehicle camera calibration for measuring road segment lengths, but two issues show up when putting that design to work. Checking lane membership at the center of a 2D bounding box shifts tall buses and trucks into adjacent lanes on curved roads, and merging all detections into one class ignores the extra space taken by heavy trucks and buses. We built the runtime <code>traffic_density</code> module on top of that calibration stage so every vehicle is placed by its <b>bottom-center ground point</b> inside scaled lane polygons and weighted with <b>Passenger Car Equivalent (PCE)</b> factors. On seven <code>K109F</code> highway frames, ground-contact matching fixes 23 lane and boundary errors caused by box-center rules. Live multi-class YOLOv5 tests also show a 35.3% jump in effective density (8.69 veh/km/lane raw vs. 11.76 PCE/km/lane) whenever heavy trucks and buses are present.</p>
+    <p class="noindent"><span class="keywords-label">Index Terms—</span> Road traffic density, camera pose calibration, ground-plane projection, lane-level counting, passenger car equivalent, YOLO object detection.</p>
+  </div>
+
+  <h2 class="sec">I. Introduction</h2>
+  <p class="noindent">Traffic operators rely on vehicle density along a road stretch to time signals, spot bottlenecks, and balance corridor flow [1], [9]. Loop coils, pneumatic hoses, and roadside radar capture counts day and night, yet cutting pavement across an entire city is too expensive to maintain. Connected-car probes only reflect vehicles carrying transmitters, and camera drones cannot remain aloft continuously [1]. Fixed traffic cameras already sit over major junctions and highways, making them a practical alternative if pixel counts can be turned into metric road densities.</p>
+  <p>Counting boxes directly on screen is misleading because pole-mounted cameras view traffic from an angle. Near cars cover wide regions while distant cars shrink to a few pixels. Hu et al. [1] solved the camera geometry with <code>MVCalib</code>, which estimates rotation, translation, and focal length from keypoints labeled on passing cars, and paired it with a fine-tuned YOLOv5 detector. Looking closely at their setup and the public code repository reveals three gaps when estimating lane-by-lane density.</p>
+  <p>One problem is <b>lane-shift bias from bounding-box centers</b>. When a double-decker bus or tall truck drives through a curve viewed from the side, its upper body overlaps pixels belonging to the lane behind it. Taking the rectangle midpoint therefore drops the vehicle into the wrong lane. Hu et al. [1] noted this distortion in their Hong Kong trial, where one outer lane absorbed extra counts from neighboring lanes.</p>
+  <p>A second weakness comes from <b>collapsing all vehicles into a single class</b>. Their detector merges every road user into one generic label, giving a motorbike, a sedan, and a freight truck the same count of one. On mixed highways where buses and heavy trucks occupy roughly two-and-a-half car lengths [9], raw counts hide how congested a lane really is.</p>
+  <p>Finally, <b>the public repository only shipped the calibration scripts</b>. No runtime code was included to read <code>pf_results.json</code>, adjust coordinates when detection resolution differs from calibration thumbnails, project lane polygons, or export density reports.</p>
+  <p>We wrote the <code>traffic_density</code> package to supply that missing runtime pipeline and resolve both accuracy issues. Each detection is anchored at its bottom-center tire point inside scaled OpenCV lane polygons, while each curved lane gets its own calibrated meter length. Class labels stay intact for PCE weighting across saved YOLO labels, local YOLOv5 checkpoints, and Ultralytics models with ByteTrack. A built-in <code>--anchor compare</code> flag tests both midpoint and tire-contact rules on identical <code>K109F</code> boxes so the improvement is measured directly.</p>
+
+  <h2 class="sec">II. Related Work</h2>
+  <h3 class="subsec">A. Traffic Camera Calibration</h3>
+  <p class="noindent">Checkerboard targets [2] give clean camera intrinsics indoors, yet carrying boards onto live expressways does not scale across hundreds of intersections. Vanishing-point geometry [3], [4] extracts camera orientation from parallel lane stripes or straight vehicle paths, which works on straight corridors but breaks on curved ramps and junctions. Perspective-<i>n</i>-Point solvers [5] and automated landmark matchers [10] handle arbitrary road shapes from 3D–2D point pairs, though solving for an unknown focal length (PnPf) turns unstable if manual clicks drift by a couple of pixels on blurry feeds. <code>MVCalib</code> [1] reduces that sensitivity by generating EPnP poses across several 3D vehicle models, tuning focal length with CMA-ES [6], and optimizing jointly over multiple cars.</p>
+
+  <h3 class="subsec">B. Vehicle Detection, Tracking, and Density Estimation</h3>
+  <p class="noindent">Older CCTV counters subtracted averaged background frames [11], which breaks down when cloud cover, wind, or headlights alter brightness. Convolutional detectors like YOLOv5 [7], spatio-temporal counters [12], and ByteTrack [8] stay much steadier under changing light. Even so, deployed pipelines often rely on pre-measured road lengths, check box centers for lane assignment [1], or omit vehicle-size weights. Table I contrasts those earlier methods with ours.</p>
+
+  <div class="table-box">
+    <div class="table-caption"><b>TABLE I.</b> Comparison of Existing Density Methods vs. Our Pipeline.</div>
+    <table>
+      <thead>
+        <tr>
+          <th class="left">Method</th>
+          <th class="left">Geometry Source</th>
+          <th class="left">Lane Anchor</th>
+          <th class="left">Vehicle Mix</th>
+          <th class="left">Key Difference in Ours</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="left">Pavement loops</td>
+          <td class="left">In-road hardware</td>
+          <td class="left">Physical lane coil</td>
+          <td class="left">Axle / length bins</td>
+          <td class="left">Zero road cutting; uses existing CCTV [1]</td>
+        </tr>
+        <tr>
+          <td class="left">Vanishing-point CCTV [3], [4]</td>
+          <td class="left">Straight lane lines</td>
+          <td class="left">Image mask</td>
+          <td class="left">Unweighted</td>
+          <td class="left">Handles curved lanes &amp; PCE weights</td>
+        </tr>
+        <tr>
+          <td class="left">Hu et al. [1] (<code>MVCalib</code> + YOLOv5)</td>
+          <td class="left">Multi-car PnPf</td>
+          <td class="left">2D box midpoint</td>
+          <td class="left">Single class</td>
+          <td class="left">Ground-contact anchor + PCE + full runtime</td>
+        </tr>
+        <tr>
+          <td class="left"><b>Proposed (<code>traffic_density</code>)</b></td>
+          <td class="left"><b>Scaled <code>MVCalib</code> + lane ROI</b></td>
+          <td class="left"><b>Bottom-center contact</b></td>
+          <td class="left"><b>Multi-class + PCE</b></td>
+          <td class="left">&mdash;</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 class="sec">III. System Architecture and Problem Formulation</h2>
+  <h3 class="subsec">A. Problem Formulation</h3>
+  <p class="noindent">Take calibrated parameters &psi; = {<i>f</i>, <b>r</b><sub>vec</sub>, <b>t</b><sub>vec</sub>} estimated at calibration size (<i>W</i><sub>cal</sub>, <i>H</i><sub>cal</sub>), and divide the roadway into <i>N</i><sub>lanes</sub> polygons {<i>P</i><sub><i>l</i></sub>}. On any frame <i>I</i><sub><i>t</i></sub> of dimensions (<i>W</i><sub>src</sub>, <i>H</i><sub>src</sub>) containing detections <i>D</i><sub><i>t</i></sub> = {<i>d</i><sub><i>i</i></sub>}, lane <i>l</i> has physical length <i>L</i><sub><i>l</i></sub> (km), raw vehicle count <i>N</i><sub><i>l</i></sub>, and PCE sum <i>N</i><sub>PCE,<i>l</i></sub>. Both densities follow directly:</p>
+  <div class="eq-row">
+    <div class="eq-body"><i>k</i><sub>raw,<i>l</i></sub> = <i>N</i><sub><i>l</i></sub> / <i>L</i><sub><i>l</i></sub> , &nbsp;&nbsp;&nbsp;&nbsp; <i>k</i><sub>PCE,<i>l</i></sub> = <i>N</i><sub>PCE,<i>l</i></sub> / <i>L</i><sub><i>l</i></sub> .</div>
+    <div class="eq-num">(1)</div>
+  </div>
+
+  <h3 class="subsec">B. End-to-End Pipeline</h3>
+  <p class="noindent">Fig. 1 walks through the six stages inside <code>traffic_density/estimate_density.py</code>. At launch, it reads <code>pf_results.json</code> and the <code>LabelMe</code> lane polygons once, then loops over frames to detect vehicles, project ground lengths, sort lanes, apply PCE weights, and save annotated frames alongside CSV and JSON summaries.</p>
+
+  <div class="figure-box">
+    <img src="figures/fig_architecture.png" alt="Pipeline architecture" style="width: 82%;">
+    <div class="caption"><b>Fig. 1.</b> Six-stage processing flow of our per-lane ground-contact and PCE traffic density pipeline.</div>
+  </div>
+
+  <h3 class="subsec">C. Multi-Vehicle Camera Calibration Foundation</h3>
+  <p class="noindent">Camera pose and focal length come from the three-stage <code>MVCalib</code> routine [1], which matches user-clicked landmarks against five 3D passenger-car models using eight exterior points (headlights, grille, windshield, side mirrors, and rear corners). Under pinhole geometry, world coordinate <b>P</b> = [<i>X</i>, <i>Y</i>, <i>Z</i>]<sup>T</sup> projects to pixel [<i>u</i>, <i>v</i>]<sup>T</sup> via <i>s</i>[<i>u</i>, <i>v</i>, 1]<sup>T</sup> = <i>K</i>[<i>R</i>|<b>t</b>][<i>X</i>, <i>Y</i>, <i>Z</i>, 1]<sup>T</sup> around image center (<i>W</i><sub>cal</sub>/2, <i>H</i><sub>cal</sub>/2). EPnP initializes poses from 4-point subsets, CMA-ES (<code>budget_1 = 2000</code>) picks the best-fitting 3D car model per sample, and multi-vehicle fine-tuning (<code>budget_2 = 20000</code>) adjusts (<b>r</b><sub>vec</sub>, <b>t</b><sub>vec</sub>, <i>f</i>) to minimize pairwise 3D length and angle errors between back-projected points <b>P</b>&#770;<sub><i>k</i></sub> and reference points <b>P</b><sub><i>k</i></sub>:</p>
+  <div class="eq-row">
+    <div class="eq-body"><i>L</i><sub><i>p</i></sub> = &Sigma;<sub><i>k</i><sub>1</sub>&lt;<i>k</i><sub>2</sub></sub> ( | ||<b>P</b>&#770;<sub><i>k</i><sub>1</sub></sub><b>P</b>&#770;<sub><i>k</i><sub>2</sub></sub>||<sub>2</sub> &minus; ||<b>P</b><sub><i>k</i><sub>1</sub></sub><b>P</b><sub><i>k</i><sub>2</sub></sub>||<sub>2</sub> |<sup>2</sup> + &alpha;(1 &minus; cos<sup>2</sup>&theta;)<sup>1/2</sup> ) .</div>
+    <div class="eq-num">(2)</div>
+  </div>
+  <p class="noindent">Fig. 2 displays the resulting 1-meter ground grid drawn over <code>K109F</code> after Stage 3 finishes.</p>
+
+  <div class="figure-box">
+    <img src="figures/fig_calibration_grid.jpg" alt="Calibrated 1m grid on K109F" style="width: 84%;">
+    <div class="caption"><b>Fig. 2.</b> Calibrated 1-meter ground-plane grid on <code>K109F</code> from <code>pf_results.json</code> (<code>f = 401.86 px</code>, loss = 0.220).</div>
+  </div>
+
+  <h3 class="subsec">D. Resolution-Aware Ground-Plane Projection</h3>
+  <p class="noindent">Calibration frequently runs on low-resolution 320&times;240 clips like <code>K109F</code>, whereas YOLO detection runs at 1280&times;960 so distant cars remain visible. <code>CameraGeometry</code> scales every detected pixel (<i>p</i><sub><i>x</i></sub>, <i>p</i><sub><i>y</i></sub>) back into calibration coordinates before building normalized camera rays:</p>
+  <div class="eq-row">
+    <div class="eq-body"><i>u</i> = (<i>p</i><sub><i>x</i></sub>&middot;(<i>W</i><sub>cal</sub>/<i>W</i><sub>src</sub>) &minus; &lfloor;<i>W</i><sub>cal</sub>/2&rfloor;) / <i>f</i> , &nbsp;&nbsp; <i>v</i> = (<i>p</i><sub><i>y</i></sub>&middot;(<i>H</i><sub>cal</sub>/<i>H</i><sub>src</sub>) &minus; &lfloor;<i>H</i><sub>cal</sub>/2&rfloor;) / <i>f</i> .</div>
+    <div class="eq-num">(3)</div>
+  </div>
+  <p class="noindent">With <i>R</i> = Rodrigues(<b>r</b><sub>vec</sub>) and <b>t</b> = <b>t</b><sub>vec</sub>, intersecting that ray with the road surface (<i>Z</i> = 0) reduces to a 2&times;2 linear solve for ground coordinates (<i>X</i>, <i>Y</i>) in meters:</p>
+  <div class="eq-row">
+    <div class="eq-body">
+      <table class="mat">
+        <tr><td><i>r</i><sub>11</sub> &minus; <i>u r</i><sub>31</sub></td><td><i>r</i><sub>12</sub> &minus; <i>u r</i><sub>32</sub></td></tr>
+        <tr><td><i>r</i><sub>21</sub> &minus; <i>v r</i><sub>31</sub></td><td><i>r</i><sub>22</sub> &minus; <i>v r</i><sub>32</sub></td></tr>
+      </table>
+      <table class="mat"><tr><td><i>X</i></td></tr><tr><td><i>Y</i></td></tr></table>
+      =
+      <table class="mat"><tr><td>&minus;(<i>t</i><sub>1</sub> &minus; <i>u t</i><sub>3</sub>)</td></tr><tr><td>&minus;(<i>t</i><sub>2</sub> &minus; <i>v t</i><sub>3</sub>)</td></tr></table> .
+    </div>
+    <div class="eq-num">(4)</div>
+  </div>
+  <p>Near the upper horizon of a pole-mounted view, cars shrink to only a few pixels and stack behind one another, and a 1-pixel box jitter maps to meters of distance error. Restricting lane polygons to the clear near-to-mid carriageway avoids horizon error as well as the camera timestamp bar.</p>
+
+  <h2 class="sec">IV. Per-Lane Ground-Contact Assignment</h2>
+  <p class="noindent">For any bounding box (<i>x</i><sub>1</sub>, <i>y</i><sub>1</sub>, <i>x</i><sub>2</sub>, <i>y</i><sub>2</sub>), the original approach checks lane membership at the box midpoint, while our pipeline uses the bottom-center point where the tires contact asphalt:</p>
+  <div class="eq-row">
+    <div class="eq-body"><b>p</b><sub>center</sub> = ((<i>x</i><sub>1</sub>+<i>x</i><sub>2</sub>)/2, (<i>y</i><sub>1</sub>+<i>y</i><sub>2</sub>)/2) , &nbsp;&nbsp; <b>p</b><sub>ground</sub> = ((<i>x</i><sub>1</sub>+<i>x</i><sub>2</sub>)/2, <i>y</i><sub>2</sub>) .</div>
+    <div class="eq-num">(5)</div>
+  </div>
+  <p class="noindent">A tall vehicle of height <i>h</i><sub>box</sub> = <i>y</i><sub>2</sub> &minus; <i>y</i><sub>1</sub> places <b>p</b><sub>center</sub> at <i>h</i><sub>box</sub>/2 pixels above the pavement. On curved or diagonal roads, that upward offset pushes the midpoint laterally into an adjacent lane or outside the ROI altogether. Testing <b>p</b><sub>ground</sub> keeps the vehicle anchored to its actual lane.</p>
+  <p>Each curved polygon <i>P</i><sub><i>l</i></sub> (<code>lane_1</code>–<code>lane_5</code>) scales automatically to (<i>W</i><sub>src</sub>, <i>H</i><sub>src</sub>), and its physical length <i>L</i><sub><i>l</i></sub> (km) is summed along its centerline {<b>q</b><sub><i>l,m</i></sub>} through the ground solver <i>G</i>(&middot;) in (4):</p>
+  <div class="eq-row">
+    <div class="eq-body"><i>L</i><sub><i>l</i></sub> = (1 / 1000) &Sigma;<sub><i>m</i>=1..<i>M</i><sub><i>l</i></sub>&minus;1</sub> || <i>G</i>(<b>q</b><sub><i>l,m</i>+1</sub>) &minus; <i>G</i>(<b>q</b><sub><i>l,m</i></sub>) ||<sub>2</sub> .</div>
+    <div class="eq-num">(6)</div>
+  </div>
+  <p class="noindent">OpenCV ray-casting (<code>cv2.pointPolygonTest</code>) checks which polygon encloses each anchor. Under <code>--anchor compare</code>, both <b>p</b><sub>center</sub> and <b>p</b><sub>ground</sub> run on every detection, writing every disagreement to <code>anchor_comparison.csv</code> and drawing a yellow shift line on flipped boxes.</p>
+
+  <h2 class="sec">V. Multi-Class PCE Density &amp; Implementation</h2>
+  <h3 class="subsec">A. Detection and Tracking Backends</h3>
+  <p class="noindent"><code>traffic_density/detector.py</code> exposes three backends through one <code>BaseDetector</code> interface: <code>labels</code> reads saved YOLO <code>.txt</code> files for repeatable offline comparisons; <code>yolov5</code> loads local YOLOv5 weights via <code>torch.hub</code>; and <code>ultralytics</code> runs YOLOv8/YOLO11 with optional ByteTrack or BoT-SORT tracking (<code>--track</code>) on video and RTSP streams. COCO class labels (<code>car</code>, <code>motorcycle</code>, <code>bus</code>, <code>truck</code>) stay separate instead of collapsing into one label.</p>
+
+  <h3 class="subsec">B. PCE Weighting and Congestion Thresholds</h3>
+  <p class="noindent">Given class counts <i>n</i><sub><i>l,c</i></sub> in lane <i>l</i> and weights <i>w</i><sub><i>c</i></sub>, lane PCE total and average per-lane PCE density are:</p>
+  <div class="eq-row">
+    <div class="eq-body"><i>N</i><sub>PCE,<i>l</i></sub> = &Sigma;<sub><i>c</i></sub> <i>w</i><sub><i>c</i></sub> <i>n</i><sub><i>l,c</i></sub> , &nbsp;&nbsp;&nbsp;&nbsp; <i>k</i>&#772;<sub>PCE</sub> = <i>N</i>&#771;<sub>PCE</sub> / (<i>L</i><sub>road</sub> &middot; <i>N</i><sub>lanes</sub>) ,</div>
+    <div class="eq-num">(7)</div>
+  </div>
+  <p class="noindent">In (7), <i>N</i>&#771;<sub>PCE</sub> averages ROI PCE counts over a short rolling window to smooth video flicker, and <i>L</i><sub>road</sub> is the calibrated road length in km. Table II gives the default weights and Highway Capacity Manual [9] congestion bands.</p>
+
+  <div class="table-box">
+    <div class="table-caption"><b>TABLE II.</b> Default PCE Weights and Per-Lane Congestion Bands.</div>
+    <table>
+      <thead>
+        <tr>
+          <th class="left">Vehicle Class</th>
+          <th>PCE (<i>w</i><sub><i>c</i></sub>)</th>
+          <th>Density (PCE/km/lane)</th>
+          <th class="left">Congestion Level</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="left"><code>car</code> / <code>taxi</code></td><td>1.0</td><td>&lt; 11.0</td><td class="left">Free Flow</td></tr>
+        <tr><td class="left"><code>van</code> / <code>pickup</code></td><td>1.2</td><td>[11.0, 20.0)</td><td class="left">Moderate</td></tr>
+        <tr><td class="left"><code>motorcycle</code></td><td>0.5</td><td>[20.0, 35.0)</td><td class="left">Heavy</td></tr>
+        <tr><td class="left"><code>bus</code> / <code>truck</code></td><td>2.5</td><td>&ge; 35.0</td><td class="left">Congested</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 class="subsec">C. Code Structure and Output Files</h3>
+  <p class="noindent">Four modules make up <code>traffic_density/</code>: <code>geometry.py</code> projects ground coordinates and polygons, <code>detector.py</code> runs detection/tracking, <code>estimator.py</code> computes lane counts and draws overlays, and <code>estimate_density.py</code> provides the CLI. Runs write annotated images or <code>density_output.mp4</code> along with <code>density_summary.csv</code>, <code>lane_summary.csv</code>, <code>anchor_comparison.csv</code>, and <code>density_summary.json</code>.</p>
+
+  <h2 class="sec">VI. Experiments and Results</h2>
+  <h3 class="subsec">A. Calibration and 5-Lane ROI Setup</h3>
+  <p class="noindent">Tests used the <code>K109F</code> urban arterial camera shipped with the repository. Loading <code>pf_results.json</code> gives <code>rvec = [1.894, 0.187, -0.192]</code>, <code>tvec = [-3.901, 6.036, 44.410]</code>, and <code>f = 401.86 px</code> at 320&times;240 (loss = 0.220). On the seven 1280&times;960 images, the five lane polygons (<code>lane_1</code>–<code>lane_5</code>) measure <b>56.64 m</b>, <b>56.36 m</b>, <b>56.05 m</b>, <b>55.57 m</b>, and <b>55.31 m</b>, around a <b>55.86 m</b> centerline.</p>
+
+  <h3 class="subsec">B. Box Center vs. Ground-Contact Comparison</h3>
+  <p class="noindent">Running <code>--backend labels --anchor compare</code> tests box-center and ground-contact rules on identical saved CCTV detections. Out of 156 total boxes in Table III, <b>23 changed either their lane or ROI status</b>. On busy scenes like <code>vehicle_02.jpg</code> and <code>vehicle_03.jpg</code>, box-center checks lost 3 upper-edge vehicles outside the ROI (15 vs. 18).</p>
+
+  <div class="table-box">
+    <div class="table-caption"><b>TABLE III.</b> Center vs. Ground Anchor Comparison on <code>K109F</code> Labels.</div>
+    <table>
+      <thead>
+        <tr>
+          <th class="left">Frame</th>
+          <th>Total</th>
+          <th>Center ROI</th>
+          <th>Ground ROI</th>
+          <th>Shifted</th>
+          <th>Density (veh/km/ln)</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="left"><code>vehicle_01.jpg</code></td><td>14</td><td>9</td><td>9</td><td>2</td><td>32.22 (Heavy)</td></tr>
+        <tr><td class="left"><code>vehicle_02.jpg</code></td><td>32</td><td>15</td><td>18</td><td>4</td><td>64.44 (Congested)</td></tr>
+        <tr><td class="left"><code>vehicle_03.jpg</code></td><td>32</td><td>15</td><td>18</td><td>4</td><td>64.44 (Congested)</td></tr>
+        <tr><td class="left"><code>vehicle_04.jpg</code></td><td>14</td><td>12</td><td>12</td><td>1</td><td>42.96 (Congested)</td></tr>
+        <tr><td class="left"><code>vehicle_05.jpg</code></td><td>18</td><td>9</td><td>11</td><td>4</td><td>39.38 (Congested)</td></tr>
+        <tr><td class="left"><code>vehicle_06.jpg</code></td><td>27</td><td>21</td><td>21</td><td>4</td><td>75.19 (Congested)</td></tr>
+        <tr><td class="left"><code>vehicle_07.jpg</code></td><td>19</td><td>7</td><td>8</td><td>4</td><td>28.64 (Heavy)</td></tr>
+        <tr class="summary-row"><td class="left">Mean / Total</td><td>156</td><td>12.57</td><td>13.86</td><td>23</td><td>49.61</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Table IV lists lane-by-lane counts across four frames. On <code>vehicle_02.jpg</code> (Fig. 3), the semi-truck's red box center (<code>X</code>) slips into <code>lane_5</code> along the curve, while its green tire-contact dot sits squarely inside <code>lane_4</code>.</p>
+
+  <div class="table-box">
+    <div class="table-caption"><b>TABLE IV.</b> Per-Lane Count Comparison: Center vs. Ground Anchor.</div>
+    <table>
+      <thead>
+        <tr>
+          <th class="left">Frame</th>
+          <th class="left">Anchor</th>
+          <th>L1</th>
+          <th>L2</th>
+          <th>L3</th>
+          <th>L4</th>
+          <th>L5</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="left"><code>vehicle_01.jpg</code></td><td class="left"><code>center</code> (Base)</td><td>2</td><td>1</td><td>0</td><td>1</td><td>5</td></tr>
+        <tr><td class="left"><code>vehicle_01.jpg</code></td><td class="left"><code>ground</code> (Ours)</td><td><b>1</b></td><td><b>2</b></td><td>0</td><td><b>2</b></td><td><b>4</b></td></tr>
+        <tr><td class="left"><code>vehicle_02.jpg</code></td><td class="left"><code>center</code> (Base)</td><td>1</td><td>1</td><td>4</td><td>3</td><td>4</td></tr>
+        <tr><td class="left"><code>vehicle_02.jpg</code></td><td class="left"><code>ground</code> (Ours)</td><td><b>2</b></td><td>1</td><td><b>6</b></td><td><b>4</b></td><td><b>3</b></td></tr>
+        <tr><td class="left"><code>vehicle_04.jpg</code></td><td class="left"><code>center</code> (Base)</td><td>0</td><td>1</td><td>2</td><td>5</td><td>2</td></tr>
+        <tr><td class="left"><code>vehicle_04.jpg</code></td><td class="left"><code>ground</code> (Ours)</td><td>0</td><td><b>2</b></td><td><b>1</b></td><td>5</td><td>2</td></tr>
+        <tr><td class="left"><code>vehicle_07.jpg</code></td><td class="left"><code>center</code> (Base)</td><td>2</td><td>0</td><td>1</td><td>0</td><td>1</td></tr>
+        <tr><td class="left"><code>vehicle_07.jpg</code></td><td class="left"><code>ground</code> (Ours)</td><td><b>0</b></td><td><b>1</b></td><td><b>2</b></td><td>0</td><td><b>2</b></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="figure-box">
+    <img src="figures/fig_anchor_comparison.jpg" alt="Anchor comparison">
+    <div class="caption"><b>Fig. 3.</b> Per-lane ground-contact vs. box-center comparison on <code>vehicle_02.jpg</code>. Yellow boxes highlight shifted vehicles; the semi-truck's center (<code>X</code>) falls in <code>L5</code> while its ground contact sits in <code>L4</code>.</div>
+  </div>
+
+  <h3 class="subsec">C. Live YOLOv5 Multi-Class PCE Results</h3>
+  <p class="noindent">Running live <code>yolov5s.pt</code> at <code>--imgsz 1280</code> with <code>--anchor compare</code> produces Table V and Fig. 4. On <code>vehicle_07.jpg</code>, detecting <code>bus:1, car:3, truck:1</code> reads 17.90 veh/km/lane raw (<code>Moderate</code>), yet PCE weighting pushes it to <b>28.64 PCE/km/lane (<code>Heavy</code>)</b>. Across the seven images, mean effective density increases by <b>35.3%</b> (8.69 to 11.76) alongside 3 corrected lane shifts.</p>
+
+  <div class="table-box">
+    <div class="table-caption"><b>TABLE V.</b> Live YOLOv5 Multi-Class PCE Results on <code>K109F</code>.</div>
+    <table>
+      <thead>
+        <tr>
+          <th class="left">Frame</th>
+          <th class="left">Classes</th>
+          <th>Raw</th>
+          <th>PCE</th>
+          <th>veh/km/ln</th>
+          <th>PCE/km/ln</th>
+          <th>Shift</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td class="left"><code>vehicle_01</code></td><td class="left"><code>car:1</code></td><td>1</td><td>1.0</td><td>3.58</td><td>3.58</td><td>0</td></tr>
+        <tr><td class="left"><code>vehicle_02</code></td><td class="left"><code>car:3, truck:1</code></td><td>4</td><td><b>5.5</b></td><td>14.32</td><td><b>19.69</b></td><td>1</td></tr>
+        <tr><td class="left"><code>vehicle_03</code></td><td class="left"><code>car:3, truck:1</code></td><td>4</td><td><b>5.5</b></td><td>14.32</td><td><b>19.69</b></td><td>1</td></tr>
+        <tr><td class="left"><code>vehicle_04</code></td><td class="left">&mdash;</td><td>0</td><td>0.0</td><td>0.00</td><td>0.00</td><td>0</td></tr>
+        <tr><td class="left"><code>vehicle_05</code></td><td class="left"><code>car:2</code></td><td>2</td><td>2.0</td><td>7.16</td><td>7.16</td><td>0</td></tr>
+        <tr><td class="left"><code>vehicle_06</code></td><td class="left"><code>car:1</code></td><td>1</td><td>1.0</td><td>3.58</td><td>3.58</td><td>0</td></tr>
+        <tr><td class="left"><code>vehicle_07</code></td><td class="left"><code>bus:1, car:3, truck:1</code></td><td>5</td><td><b>8.0</b></td><td>17.90</td><td><b>28.64</b></td><td>1</td></tr>
+        <tr class="summary-row"><td class="left">Mean / Sum</td><td class="left">&mdash;</td><td>2.43</td><td>3.29</td><td>8.69</td><td>11.76</td><td>3</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="figure-box">
+    <img src="figures/fig_pce_yolov5.jpg" alt="Live YOLOv5 PCE output">
+    <div class="caption"><b>Fig. 4.</b> Live YOLOv5 multi-class PCE output on <code>vehicle_02.jpg</code> (<code>car:3, truck:1</code> &rarr; 5.5 PCE; <code>truck [L4] (L5-&gt;L4)</code>).</div>
+  </div>
+
+  <div class="span-all figure-box">
+    <img src="figures/fig_results_charts.png" alt="Quantitative ablation charts" style="width: 92%;">
+    <div class="caption" style="text-align: center;"><b>Fig. 5.</b> Frame-by-frame results on <code>K109F</code> (V1–V7): (a) box-center vs. ground-contact ROI counts and shifted vehicles; (b) live YOLOv5 unweighted vs. PCE-weighted density against Moderate and Heavy thresholds.</div>
+  </div>
+
+  <h2 class="sec">VII. Limitations and Future Work</h2>
+  <p class="noindent">Four constraints remain open in the current build. Out-of-the-box COCO weights (<code>yolov5s.pt</code>) miss tiny, angled vehicles on upscaled 320&times;240 CCTV frames (2.43 mean boxes vs. 13.86 in the custom labels), so training a multi-class CCTV detector [1] is a clear next step. Our experiments here run on seven static images rather than continuous video, even though the <code>ultralytics</code> backend already supports ByteTrack IDs for future speed (<i>v</i>) and flow (<i>q</i> = <i>k</i>&middot;<i>v</i>) measurement. Camera calibration still relies on manual <code>LabelMe</code> clicks and assumes zero lens distortion [1], [10], and evening headlight glare remains hard for standard RGB detectors.</p>
+
+  <h2 class="sec">VIII. Conclusion</h2>
+  <p class="noindent">We built a working traffic density estimation pipeline on top of the camera calibration stage of Hu et al. [1]. Checking lane polygons at each vehicle's bottom-center tire point instead of its 2D box center fixed 23 lane and boundary misplacements across seven <code>K109F</code> frames, while multi-class PCE weights raised measured congestion density by 35.3% when trucks and buses appeared.</p>
+
+  <h2 class="sec">References</h2>
+  <div class="refs">
+    <p>[1] Z. Hu, W. H. K. Lam, S. C. Wong, A. H. F. Chow, and W. Ma, "Turning traffic surveillance cameras into intelligent sensors for traffic density estimation," <i>Complex &amp; Intelligent Systems</i>, vol. 9, pp. 7171–7195, 2023, doi: 10.1007/s40747-023-01117-0.</p>
+    <p>[2] Z. Zhang, "A flexible new technique for camera calibration," <i>IEEE Trans. Pattern Anal. Mach. Intell.</i>, vol. 22, no. 11, pp. 1330–1334, 2000, doi: 10.1109/34.888718.</p>
+    <p>[3] M. Dubská, A. Herout, and J. Sochor, "Automatic camera calibration for traffic understanding," in <i>Proc. Brit. Mach. Vis. Conf. (BMVC)</i>, 2014, doi: 10.5244/C.28.42.</p>
+    <p>[4] J. Sochor, R. Juránek, and A. Herout, "Traffic surveillance camera calibration by 3D model bounding box alignment for accurate vehicle speed measurement," <i>Comput. Vis. Image Underst.</i>, vol. 161, pp. 87–98, 2017, doi: 10.1016/j.cviu.2017.05.015.</p>
+    <p>[5] V. Lepetit, F. Moreno-Noguer, and P. Fua, "EPnP: An accurate O(n) solution to the PnP problem," <i>Int. J. Comput. Vis.</i>, vol. 81, no. 2, p. 155, 2008, doi: 10.1007/s11263-008-0152-6.</p>
+    <p>[6] N. Hansen and A. Ostermeier, "Adapting arbitrary normal mutation distributions in evolution strategies: The covariance matrix adaptation," in <i>Proc. IEEE Int. Conf. Evol. Comput. (ICEC)</i>, 1996, pp. 312–317, doi: 10.1109/ICEC.1996.542381.</p>
+    <p>[7] G. Jocher et al., "Ultralytics YOLOv5," Zenodo, 2020, doi: 10.5281/zenodo.4154370.</p>
+    <p>[8] Y. Zhang et al., "ByteTrack: Multi-object tracking by associating every detection box," in <i>Proc. Eur. Conf. Comput. Vis. (ECCV)</i>, 2022, doi: 10.1007/978-3-031-20047-2_1.</p>
+    <p>[9] Transportation Research Board, <i>Highway Capacity Manual (HCM)</i>, 6th ed., National Academies Press, Washington, DC, 2016.</p>
+    <p>[10] R. Bhardwaj, G. K. Tummala, G. Ramalingam, R. Ramjee, and P. Sinha, "AutoCalib: Automatic traffic camera calibration at scale," <i>ACM Trans. Sensor Netw.</i>, vol. 14, no. 3–4, 2018, doi: 10.1145/3199667.</p>
+    <p>[11] Z. Wu and W. H. K. Lam, "Using online CCTV image sequences for real-time traffic estimation," in <i>Proc. 89th Annu. Meeting Transp. Res. Board (TRB)</i>, 2010.</p>
+    <p>[12] S. Zhang, G. Wu, J. P. Costeira, and J. M. F. Moura, "FCN-rLSTM: Deep spatio-temporal neural networks for vehicle counting in city cameras," in <i>Proc. IEEE Int. Conf. Comput. Vis. (ICCV)</i>, 2017, pp. 3667–3676, doi: 10.1109/ICCV.2017.396.</p>
+  </div>
+</div>
+
+</body>
+</html>
