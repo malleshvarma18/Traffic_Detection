@@ -48,49 +48,49 @@ Kamath.ramanujam@gmail.com}
 \maketitle
 
 \begin{abstract}
-Accurate, real-time traffic density is essential for Intelligent Transportation Systems (ITS), yet dedicated road sensors such as inductive loops cover only a small fraction of urban road networks due to high installation and maintenance costs. Existing traffic surveillance cameras offer wide spatial coverage, but their feeds exhibit low resolution, low frame rates, scarce local annotations, and oblique or curved road geometries. While the multi-vehicle calibration and detection framework of Hu et al.~\cite{hu2023} enables density estimation from uncalibrated cameras, two structural limitations remain: (1) assigning vehicles to lanes using the 2D bounding-box center shifts tall vehicles such as buses and trucks into adjacent lanes on oblique and curved roads, and (2) collapsing detection to a single generic vehicle class ignores vehicle size differences across motorcycles, cars, buses, and trucks. We present an end-to-end, resolution-aware traffic density estimation pipeline (\texttt{traffic\_density}) that couples 3D ground-plane camera projection with \textbf{per-lane ground-contact assignment} (bottom-center projection) and \textbf{multi-class Passenger Car Equivalent (PCE) density weighting}. Evaluated on the Hong Kong \texttt{K109F} surveillance benchmark, replacing the bounding-box center with the ground-contact anchor resolves 23 lane and ROI misassignments across 7 sample frames, while multi-class YOLOv5 inference with PCE weighting increases measured mean effective density by 35.3\% (from 8.69~veh/km/lane to 11.76~PCE/km/lane) on mixed car, truck, and bus scenes.
+Road sensors such as inductive loops give steady vehicle counts, yet high trenching and maintenance costs keep them off most city streets. Existing traffic CCTV cameras already watch major corridors, though their feeds arrive at oblique angles without lens metadata. Hu et al.~\cite{hu2023} proposed multi-vehicle camera calibration for measuring road segment lengths, but two issues show up when putting that design to work. Checking lane membership at the center of a 2D bounding box shifts tall buses and trucks into adjacent lanes on curved roads, and merging all detections into one class ignores the extra space taken by heavy trucks and buses. We built the runtime \texttt{traffic\_density} module on top of that calibration stage so every vehicle is placed by its \textbf{bottom-center ground point} inside scaled lane polygons and weighted with \textbf{Passenger Car Equivalent (PCE)} factors. On seven \texttt{K109F} highway frames, ground-contact matching fixes 23 lane and boundary errors caused by box-center rules. Live multi-class YOLOv5 tests also show a 35.3\% jump in effective density (8.69~veh/km/lane raw vs.\ 11.76~PCE/km/lane) whenever heavy trucks and buses are present.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Traffic density estimation, Camera calibration, Ground-contact projection, Per-lane assignment, Passenger Car Equivalent (PCE), YOLOv5, Intelligent Transportation Systems.
+Road traffic density, camera pose calibration, ground-plane projection, lane-level counting, passenger car equivalent, YOLO object detection.
 \end{IEEEkeywords}
 
 \section{Introduction}
 
-Traffic density—defined as the number of vehicles occupying a unit length of roadway—is a primary input to Intelligent Transportation Systems (ITS) for congestion monitoring, ramp metering, and adaptive signal control~\cite{hu2023,hcm2016}. Point sensors such as inductive-loop detectors and pneumatic tubes operate reliably across weather conditions, but their deployment and maintenance costs limit coverage; for example, loop detectors cover roughly 10\% of road segments in Hong Kong~\cite{hu2023}. Urban traffic surveillance cameras are already installed across metropolitan corridors and provide a scalable alternative when paired with computer vision.
+Traffic operators rely on vehicle density along a road stretch to time signals, spot bottlenecks, and balance corridor flow~\cite{hu2023,hcm2016}. Loop coils, pneumatic hoses, and roadside radar capture counts day and night, yet cutting pavement across an entire city is too expensive to maintain. Connected-car probes only reflect vehicles carrying transmitters, and camera drones cannot remain aloft continuously~\cite{hu2023}. Fixed traffic cameras already sit over major junctions and highways, making them a practical alternative if pixel counts can be turned into metric road densities.
 
-Hu et al.~\cite{hu2023} introduced a two-part framework combining multi-vehicle camera calibration (\texttt{MVCalib}) and a transfer-learned YOLOv5 detector to estimate traffic density under low-resolution, low-frame-rate conditions. However, three practical gaps limit accuracy and deployability in that baseline:
+Counting boxes directly on screen is misleading because pole-mounted cameras view traffic from an angle. Near cars cover wide regions while distant cars shrink to a few pixels. Hu et al.~\cite{hu2023} solved the camera geometry with \texttt{MVCalib}, which estimates rotation, translation, and focal length from keypoints labeled on passing cars, and paired it with a fine-tuned YOLOv5 detector. Looking closely at their setup and the public code repository reveals three gaps when estimating lane-by-lane density.
 
-The first is \textbf{Bounding-Box Center Lane Bias}. In the Hong Kong case study~\cite{hu2023}, each vehicle is assigned to a driving lane using the center of its 2D bounding box. Under oblique CCTV viewpoints on curved roads, tall vehicles such as double-decker buses and heavy trucks project upward in the image plane so their box center overlaps an adjacent lane. Hu et al.~\cite{hu2023} report that this bias caused Lane~\#1 to be overestimated ($\text{MAE} = 12.65$~veh/km/lane) while Lanes~\#2--\#4 were underestimated ($\text{MAE} = 9.23, 7.77, 6.53$~veh/km/lane).
+One problem is \textbf{lane-shift bias from bounding-box centers}. When a double-decker bus or tall truck drives through a curve viewed from the side, its upper body overlaps pixels belonging to the lane behind it. Taking the rectangle midpoint therefore drops the vehicle into the wrong lane. Hu et al.~\cite{hu2023} noted this distortion in their Hong Kong trial, where one outer lane absorbed extra counts from neighboring lanes.
 
-The second is \textbf{Unweighted Single-Class Counting}. The baseline detector reshapes YOLOv5 to a single generic vehicle class~\cite{hu2023}, treating a motorcycle, sedan, bus, and semi-truck equally as one unit. In traffic engineering, a bus or heavy truck consumes roughly $2.5\times$ the road space of a passenger car~\cite{hcm2016}, so unweighted counts understate congestion on mixed-traffic corridors.
+A second weakness comes from \textbf{collapsing all vehicles into a single class}. Their detector merges every road user into one generic label, giving a motorbike, a sedan, and a freight truck the same count of one. On mixed highways where buses and heavy trucks occupy roughly two-and-a-half car lengths~\cite{hcm2016}, raw counts hide how congested a lane really is.
 
-The third is \textbf{Disconnected End-to-End Execution}. The public baseline repository released only the calibration scripts, omitting the runtime pipeline that connects calibrated camera parameters (\texttt{pf\_results.json}), multi-lane road polygons, resolution scaling, and live vehicle detection/tracking to produce actionable per-lane density outputs.
+Finally, \textbf{the public repository only shipped the calibration scripts}. No runtime code was included to read \texttt{pf\_results.json}, adjust coordinates when detection resolution differs from calibration thumbnails, project lane polygons, or export density reports.
 
-We implement a unified, resolution-aware pipeline (\texttt{traffic\_density}) that closes these three gaps. Our contributions are: (1) an end-to-end runtime pipeline supporting pre-computed labels, local YOLOv5, and Ultralytics YOLO with ByteTrack tracking across images, videos, and RTSP streams; (2) resolution-aware 3D ground-plane back-projection and per-lane calibrated length measurement; (3) bottom-center ground-contact lane assignment with a built-in \texttt{compare} mode that quantifies center-vs.-ground shifts; (4) multi-class Passenger Car Equivalent (PCE) density estimation and congestion classification; and (5) reproducible experimental ablations on the Hong Kong \texttt{K109F} surveillance benchmark.
+We wrote the \texttt{traffic\_density} package to supply that missing runtime pipeline and resolve both accuracy issues. Each detection is anchored at its bottom-center tire point inside scaled OpenCV lane polygons, while each curved lane gets its own calibrated meter length. Class labels stay intact for PCE weighting across saved YOLO labels, local YOLOv5 checkpoints, and Ultralytics models with ByteTrack. A built-in \texttt{--anchor compare} flag tests both midpoint and tire-contact rules on identical \texttt{K109F} boxes so the improvement is measured directly.
 
 \section{Related Work}
 
 \subsection{Traffic Camera Calibration}
-Checkerboard calibration~\cite{zhang2000} requires physical access beneath live roadway cameras and does not scale city-wide. Vanishing-point calibration~\cite{dubska2014,sochor2017} estimates camera pose from parallel lane markings or vehicle motion vectors, but fails on curved roads and multi-directional intersections. Perspective-$n$-Point (PnP) methods such as EPnP~\cite{lepetit2008} require known focal length, while unknown-focal-length PnPf solvers are sensitive to pixel annotation noise on low-resolution images. \texttt{MVCalib}~\cite{hu2023} addresses this by running EPnP across candidate 3D vehicle models, refining per-vehicle focal length via CMA-ES~\cite{hansen1996}, and fine-tuning across multiple vehicles jointly.
+Checkerboard targets~\cite{zhang2000} give clean camera intrinsics indoors, yet carrying boards onto live expressways does not scale across hundreds of intersections. Vanishing-point geometry~\cite{dubska2014,sochor2017} extracts camera orientation from parallel lane stripes or straight vehicle paths, which works on straight corridors but breaks on curved ramps and junctions. Perspective-$n$-Point solvers~\cite{lepetit2008} and automated landmark matchers~\cite{bhardwaj2018} handle arbitrary road shapes from 3D--2D point pairs, though solving for an unknown focal length (PnPf) turns unstable if manual clicks drift by a couple of pixels on blurry feeds. \texttt{MVCalib}~\cite{hu2023} reduces that sensitivity by generating EPnP poses across several 3D vehicle models, tuning focal length with CMA-ES~\cite{hansen1996}, and optimizing jointly over multiple cars.
 
-\subsection{Vehicle Detection and Density Estimation}
-Background subtraction degrades under rapid illumination shifts, wind, and shadows, whereas deep detectors such as YOLOv5~\cite{jocher2020} and multi-object trackers such as ByteTrack~\cite{zhang2022bytetrack} generalize across lighting regimes. Prior camera-based density estimators either assume fixed known road lengths, assign lanes by bounding-box centers~\cite{hu2023}, or ignore vehicle class composition. Table~\ref{tab:paradigm_comparison} summarizes how our framework addresses the limitations of prior paradigms.
+\subsection{Vehicle Detection, Tracking, and Density Estimation}
+Older CCTV counters subtracted averaged background frames~\cite{wu2010}, which breaks down when cloud cover, wind, or headlights alter brightness. Convolutional detectors like YOLOv5~\cite{jocher2020}, spatio-temporal counters~\cite{zhang2017}, and ByteTrack~\cite{zhang2022bytetrack} stay much steadier under changing light. Even so, deployed pipelines often rely on pre-measured road lengths, check box centers for lane assignment~\cite{hu2023}, or omit vehicle-size weights. Table~\ref{tab:paradigm_comparison} contrasts those earlier methods with ours.
 
 \begin{table}[!t]
 \centering
-\caption{Comparison of Prior Paradigms vs. Proposed Framework}
+\caption{Comparison of Existing Density Methods vs. Our Pipeline.}
 \label{tab:paradigm_comparison}
 \footnotesize
 \setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{@{}p{1.65cm}p{1.35cm}p{1.45cm}p{1.45cm}p{1.85cm}@{}}
 \toprule
-\textbf{Paradigm} & \textbf{Calibration} & \textbf{Lane Rule} & \textbf{Vehicle Classes} & \textbf{Limitation Overcome by Ours} \\
+\textbf{Method} & \textbf{Geometry Source} & \textbf{Lane Anchor} & \textbf{Vehicle Mix} & \textbf{Key Difference in Ours} \\
 \midrule
-Inductive loops & Physical hardware & Fixed lane loop & Length / axle bins & High installation cost; $\sim$10\% network coverage~\cite{hu2023} \\
-Vanishing-point CCTV~\cite{dubska2014,sochor2017} & Straight parallel lines & Image-space ROI & Single or motion blob & Fails on curved roads; no multi-class PCE \\
-Hu et al.~\cite{hu2023} (\texttt{MVCalib} + YOLOv5) & Multi-vehicle PnPf & 2D box center & Single generic class & Box-center lane bias; no PCE; no released density script \\
-\textbf{Proposed (\texttt{traffic\_density})} & \textbf{Resolution-aware \texttt{MVCalib} + lane ROI} & \textbf{Ground-contact bottom-center} & \textbf{Multi-class + PCE weights} & \textbf{---} \\
+Pavement loops & In-road hardware & Physical lane coil & Axle / length bins & Zero road cutting; uses existing CCTV~\cite{hu2023} \\
+Vanishing-point CCTV~\cite{dubska2014,sochor2017} & Straight lane lines & Image mask & Unweighted & Handles curved lanes \& PCE weights \\
+Hu et al.~\cite{hu2023} (\texttt{MVCalib} + YOLOv5) & Multi-car PnPf & 2D box midpoint & Single class & Ground-contact anchor + PCE + full runtime \\
+\textbf{Proposed (\texttt{traffic\_density})} & \textbf{Scaled \texttt{MVCalib} + lane ROI} & \textbf{Bottom-center contact} & \textbf{Multi-class + PCE} & \textbf{---} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -98,28 +98,42 @@ Hu et al.~\cite{hu2023} (\texttt{MVCalib} + YOLOv5) & Multi-vehicle PnPf & 2D bo
 \section{System Architecture and Problem Formulation}
 
 \subsection{Problem Formulation}
-Given calibrated camera parameters $\psi = \{f, \mathbf{r}_{\text{vec}}, \mathbf{t}_{\text{vec}}\}$ at calibration resolution $(W_{\text{cal}}, H_{\text{cal}})$ and a monitored road partitioned into $N_{\text{lanes}}$ polygons $\{\mathcal{P}_l\}_{l=1}^{N_{\text{lanes}}}$, each frame $I_t$ of size $(W_{\text{src}}, H_{\text{src}})$ yields a set of detections $\mathcal{D}_t = \{d_i\}$. For each lane $l$, our system computes calibrated ground length $L_l$ (km), vehicle count $N_l$, PCE count $N_{\text{PCE},l}$, and densities:
+Take calibrated parameters $\psi = \{f, \mathbf{r}_{\text{vec}}, \mathbf{t}_{\text{vec}}\}$ estimated at calibration size $(W_{\text{cal}}, H_{\text{cal}})$, and divide the roadway into $N_{\text{lanes}}$ polygons $\{\mathcal{P}_l\}_{l=1}^{N_{\text{lanes}}}$. On any frame $I_t$ of dimensions $(W_{\text{src}}, H_{\text{src}})$ containing detections $\mathcal{D}_t = \{d_i\}$, lane $l$ has physical length $L_l$ (km), raw vehicle count $N_l$, and PCE sum $N_{\text{PCE},l}$. Both densities follow directly:
 \begin{equation}
 k_{\text{raw}, l} = \frac{N_l}{L_l}, \qquad k_{\text{PCE}, l} = \frac{N_{\text{PCE}, l}}{L_l}.
 \end{equation}
 
 \subsection{End-to-End Pipeline}
-Fig.~\ref{fig:architecture} illustrates the six-stage execution workflow implemented in \texttt{traffic\_density/estimate\_density.py}. Calibration (\texttt{pf\_results.json}) and road/lane annotations (\texttt{LabelMe} JSON) are loaded once at startup, after which any image folder, video file, webcam, or RTSP stream is processed frame-by-frame to export annotated media and structured CSV/JSON summaries.
+Fig.~\ref{fig:architecture} walks through the six stages inside \texttt{traffic\_density/estimate\_density.py}. At launch, it reads \texttt{pf\_results.json} and the \texttt{LabelMe} lane polygons once, then loops over frames to detect vehicles, project ground lengths, sort lanes, apply PCE weights, and save annotated frames alongside CSV and JSON summaries.
 
 \begin{figure}[!t]
 \centering
-\includegraphics[width=0.88\linewidth]{figures/fig_architecture.png}
-\caption{End-to-end workflow of the proposed per-lane ground-contact and PCE traffic density pipeline.}
+\includegraphics[width=0.84\linewidth]{figures/fig_architecture.png}
+\caption{Six-stage processing flow of our per-lane ground-contact and PCE traffic density pipeline.}
 \label{fig:architecture}
 \end{figure}
 
-\subsection{Resolution-Aware Ground-Plane Projection}
-Surveillance calibration is often performed on low-resolution thumbnails (e.g., $320 \times 240$ in \texttt{K109F}), whereas detection runs at higher resolutions (e.g., $1280 \times 960$). \texttt{CameraGeometry} scales every pixel coordinate $(p_x, p_y)$ proportionally into the calibration frame:
+\subsection{Multi-Vehicle Camera Calibration Foundation}
+Camera pose and focal length come from the three-stage \texttt{MVCalib} routine~\cite{hu2023}, which matches user-clicked landmarks against five 3D passenger-car models using eight exterior points (headlights, grille, windshield, side mirrors, and rear corners). Under pinhole geometry, world coordinate $\mathbf{P} = [X, Y, Z]^{\mathrm{T}}$ projects to pixel $[u, v]^{\mathrm{T}}$ via $s[u, v, 1]^{\mathrm{T}} = K[R|\mathbf{t}][X, Y, Z, 1]^{\mathrm{T}}$ around image center $(W_{\text{cal}}/2, H_{\text{cal}}/2)$. EPnP initializes poses from 4-point subsets, CMA-ES (\texttt{budget\_1 = 2000}) picks the best-fitting 3D car model per sample, and multi-vehicle fine-tuning (\texttt{budget\_2 = 20000}) adjusts $(\mathbf{r}_{\text{vec}}, \mathbf{t}_{\text{vec}}, f)$ to minimize pairwise 3D length and angle errors between back-projected points $\hat{\mathbf{P}}_k$ and reference points $\mathbf{P}_k$:
 \begin{equation}
-u = \frac{p_x \cdot \frac{W_{\text{cal}}}{W_{\text{src}}} - \lfloor W_{\text{cal}} / 2 \rfloor}{f}, \quad
+L_p = \sum_{k_1 < k_2} \left( \left| \|\hat{\mathbf{P}}_{k_1}\hat{\mathbf{P}}_{k_2}\|_2 - \|\mathbf{P}_{k_1}\mathbf{P}_{k_2}\|_2 \right|^2 + \alpha\left(1 - \cos^2\theta\right)^{1/2} \right).
+\end{equation}
+Fig.~\ref{fig:calib_grid} displays the resulting 1-meter ground grid drawn over \texttt{K109F} after Stage~3 finishes.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.84\linewidth]{figures/fig_calibration_grid.jpg}
+\caption{Calibrated 1-meter ground-plane grid on \texttt{K109F} from \texttt{pf\_results.json} (\texttt{f = 401.86 px}, loss = 0.220).}
+\label{fig:calib_grid}
+\end{figure}
+
+\subsection{Resolution-Aware Ground-Plane Projection}
+Calibration frequently runs on low-resolution $320 \times 240$ clips like \texttt{K109F}, whereas YOLO detection runs at $1280 \times 960$ so distant cars remain visible. \texttt{CameraGeometry} scales every detected pixel $(p_x, p_y)$ back into calibration coordinates before building normalized camera rays:
+\begin{equation}
+u = \frac{p_x \cdot \frac{W_{\text{cal}}}{W_{\text{src}}} - \lfloor W_{\text{cal}} / 2 \rfloor}{f}, \qquad
 v = \frac{p_y \cdot \frac{H_{\text{cal}}}{H_{\text{src}}} - \lfloor H_{\text{cal}} / 2 \rfloor}{f}.
 \end{equation}
-Using $R = \text{Rodrigues}(\mathbf{r}_{\text{vec}})$ and $\mathbf{t} = \mathbf{t}_{\text{vec}}$, the intersection of the camera ray with the road surface ($Z = 0$) is computed by solving:
+With $R = \text{Rodrigues}(\mathbf{r}_{\text{vec}})$ and $\mathbf{t} = \mathbf{t}_{\text{vec}}$, intersecting that ray with the road surface ($Z = 0$) reduces to a $2 \times 2$ linear solve for ground coordinates $(X, Y)$ in meters:
 \begin{equation}
 \begin{bmatrix}
 r_{11} - u r_{31} & r_{12} - u r_{32} \\
@@ -132,44 +146,44 @@ r_{21} - v r_{31} & r_{22} - v r_{32}
 -(t_2 - v t_3)
 \end{bmatrix}.
 \end{equation}
-To prevent far-horizon magnification errors—where small pixel jitter near the horizon maps to large ground displacements—the monitored ROI is explicitly bounded to the clear near-to-mid carriageway.
+Near the upper horizon of a pole-mounted view, cars shrink to only a few pixels and stack behind one another, and a 1-pixel box jitter maps to meters of distance error. Restricting lane polygons to the clear near-to-mid carriageway avoids horizon error as well as the camera timestamp bar.
 
 \section{Per-Lane Ground-Contact Assignment}
 
-For each bounding box $(x_1, y_1, x_2, y_2)$, the baseline box-center anchor and our ground-contact anchor are defined as:
+For any bounding box $(x_1, y_1, x_2, y_2)$, the original approach checks lane membership at the box midpoint, while our pipeline uses the bottom-center point where the tires contact asphalt:
 \begin{equation}
-\mathbf{p}_{\text{center}} = \left(\frac{x_1 + x_2}{2},\; \frac{y_1 + y_2}{2}\right), \quad
+\mathbf{p}_{\text{center}} = \left(\frac{x_1 + x_2}{2},\; \frac{y_1 + y_2}{2}\right), \qquad
 \mathbf{p}_{\text{ground}} = \left(\frac{x_1 + x_2}{2},\; y_2\right).
 \end{equation}
-Because vehicle tires contact the ground plane $Z=0$ along the bottom edge $y_2$, $\mathbf{p}_{\text{ground}}$ remains inside the vehicle's true lane even when tall bus or truck bodies lean visually across adjacent lanes under perspective projection.
+A tall vehicle of height $h_{\text{box}} = y_2 - y_1$ places $\mathbf{p}_{\text{center}}$ at $h_{\text{box}}/2$ pixels above the pavement. On curved or diagonal roads, that upward offset pushes the midpoint laterally into an adjacent lane or outside the ROI altogether. Testing $\mathbf{p}_{\text{ground}}$ keeps the vehicle anchored to its actual lane.
 
-Each lane polygon $\mathcal{P}_l$ (\texttt{lane\_1}--\texttt{lane\_N}) is scaled to $(W_{\text{src}}, H_{\text{src}})$, and its physical length $L_l$ is computed along its centerline polyline $\{\mathbf{q}_{l,m}\}$ in meters:
+Each curved polygon $\mathcal{P}_l$ (\texttt{lane\_1}--\texttt{lane\_5}) scales automatically to $(W_{\text{src}}, H_{\text{src}})$, and its physical length $L_l$ (km) is summed along its centerline $\{\mathbf{q}_{l,m}\}$ through the ground solver $\mathcal{G}(\cdot)$ in~(4):
 \begin{equation}
-L_l = \frac{1}{1000} \sum_{m=1}^{M_l - 1} \left\| \mathcal{G}(\mathbf{q}_{l,m+1}) - \mathcal{G}(\mathbf{q}_{l,m}) \right\|_2,
+L_l = \frac{1}{1000} \sum_{m=1}^{M_l - 1} \left\| \mathcal{G}(\mathbf{q}_{l,m+1}) - \mathcal{G}(\mathbf{q}_{l,m}) \right\|_2.
 \end{equation}
-where $\mathcal{G}(\cdot)$ denotes the ground-plane mapping in~(3). Detections are assigned to lanes via \texttt{cv2.pointPolygonTest}. In \texttt{--anchor compare} mode, both $\mathbf{p}_{\text{center}}$ and $\mathbf{p}_{\text{ground}}$ are evaluated per frame, logging every discrepancy in \texttt{anchor\_comparison.csv} and rendering displacement vectors on affected vehicles.
+OpenCV ray-casting (\texttt{cv2.pointPolygonTest}) checks which polygon encloses each anchor. Under \texttt{--anchor compare}, both $\mathbf{p}_{\text{center}}$ and $\mathbf{p}_{\text{ground}}$ run on every detection, writing every disagreement to \texttt{anchor\_comparison.csv} and drawing a yellow shift line on flipped boxes.
 
-\section{Multi-Class PCE Density Pipeline}
+\section{Multi-Class PCE Density \& Implementation}
 
-\subsection{Unified Detection and Tracking Backends}
-The \texttt{BaseDetector} interface supports three interchangeable modes: (1)~\texttt{labels} for deterministic evaluation on pre-computed YOLO \texttt{.txt} annotations; (2)~\texttt{yolov5} loading a local YOLOv5 checkpoint; and (3)~\texttt{ultralytics} with optional ByteTrack/BoT-SORT tracking (\texttt{--track}) for video and RTSP streams. When COCO-trained weights are used, vehicle classes (\texttt{car}, \texttt{motorcycle}, \texttt{bus}, \texttt{truck}) are preserved automatically instead of collapsing to a single class.
+\subsection{Detection and Tracking Backends}
+\texttt{traffic\_density/detector.py} exposes three backends through one \texttt{BaseDetector} interface: \texttt{labels} reads saved YOLO \texttt{.txt} files for repeatable offline comparisons; \texttt{yolov5} loads local YOLOv5 weights via \texttt{torch.hub}; and \texttt{ultralytics} runs YOLOv8/YOLO11 with optional ByteTrack or BoT-SORT tracking (\texttt{--track}) on video and RTSP streams. COCO class labels (\texttt{car}, \texttt{motorcycle}, \texttt{bus}, \texttt{truck}) stay separate instead of collapsing into one label.
 
-\subsection{PCE Weighting and Congestion Classification}
-For each lane $l$ with class counts $n_{l,c}$, the Passenger Car Equivalent count and effective roadway density are computed as:
+\subsection{PCE Weighting and Congestion Thresholds}
+Given class counts $n_{l,c}$ in lane $l$ and weights $w_c$, lane PCE total and average per-lane PCE density are:
 \begin{equation}
 N_{\text{PCE}, l} = \sum_{c} w_c \, n_{l,c}, \qquad
-\bar{k}_{\text{PCE}} = \frac{\tilde{N}_{\text{PCE}}}{L_{\text{road}} \cdot N_{\text{lanes}}},
+\bar{k}_{\text{PCE}} = \frac{\tilde{N}_{\text{PCE}}}{L_{\text{road}} \cdot N_{\text{lanes}}}.
 \end{equation}
-where $\tilde{N}_{\text{PCE}}$ is the rolling-window smoothed total PCE count inside the ROI and $L_{\text{road}}$ is the calibrated centerline length in kilometers. Default PCE weights ($w_c$) and Highway Capacity Manual-aligned~\cite{hcm2016} congestion levels are listed in Table~\ref{tab:pce_thresholds}.
+In~(7), $\tilde{N}_{\text{PCE}}$ averages ROI PCE counts over a short rolling window to smooth video flicker, and $L_{\text{road}}$ is the calibrated road length in km. Table~\ref{tab:pce_thresholds} gives the default weights and Highway Capacity Manual~\cite{hcm2016} congestion bands.
 
 \begin{table}[!t]
 \centering
-\caption{Default PCE Factors and Per-Lane Congestion Thresholds}
+\caption{Default PCE Weights and Per-Lane Congestion Bands.}
 \label{tab:pce_thresholds}
 \footnotesize
 \begin{tabular}{@{}ll|ll@{}}
 \toprule
-\textbf{Vehicle Class} & \textbf{PCE ($w_c$)} & \textbf{PCE/km/lane} & \textbf{Status} \\
+\textbf{Vehicle Class} & \textbf{PCE ($w_c$)} & \textbf{Density (PCE/km/lane)} & \textbf{Congestion Level} \\
 \midrule
 \texttt{car} / \texttt{taxi} & 1.0 & $< 11.0$ & Free Flow \\
 \texttt{van} / \texttt{pickup} & 1.2 & $[11.0,\; 20.0)$ & Moderate \\
@@ -179,23 +193,26 @@ where $\tilde{N}_{\text{PCE}}$ is the rolling-window smoothed total PCE count in
 \end{tabular}
 \end{table}
 
+\subsection{Code Structure and Output Files}
+Four modules make up \texttt{traffic\_density/}: \texttt{geometry.py} projects ground coordinates and polygons, \texttt{detector.py} runs detection/tracking, \texttt{estimator.py} computes lane counts and draws overlays, and \texttt{estimate\_density.py} provides the CLI. Runs write annotated images or \texttt{density\_output.mp4} along with \texttt{density\_summary.csv}, \texttt{lane\_summary.csv}, \texttt{anchor\_comparison.csv}, and \texttt{density\_summary.json}.
+
 \section{Experiments and Results}
 
-\subsection{Calibration and ROI Configuration}
-Experiments were run on the Hong Kong \texttt{K109F} benchmark (Chatham Road South / Princess Margaret Road) provided in the repository. Camera parameters were loaded from \texttt{pf\_results.json} ($f = 401.86$~px at $320 \times 240$, reprojection loss $= 0.220$), and evaluated across the 7 surveillance frames at $1280 \times 960$. Five lane polygons (\texttt{lane\_1}--\texttt{lane\_5}) spanning the reliable near-to-mid carriageway yield calibrated ground lengths of $56.64$~m, $56.36$~m, $56.05$~m, $55.57$~m, and $55.31$~m, respectively (overall centerline $L_{\text{road}} = 55.86$~m).
+\subsection{Calibration and 5-Lane ROI Setup}
+Tests used the \texttt{K109F} urban arterial camera shipped with the repository. Loading \texttt{pf\_results.json} gives \texttt{rvec = [1.894, 0.187, -0.192]}, \texttt{tvec = [-3.901, 6.036, 44.410]}, and \texttt{f = 401.86 px} at $320 \times 240$ (loss = 0.220). On the seven $1280 \times 960$ images, the five lane polygons (\texttt{lane\_1}--\texttt{lane\_5}) measure \textbf{56.64~m}, \textbf{56.36~m}, \textbf{56.05~m}, \textbf{55.57~m}, and \textbf{55.31~m}, around a \textbf{55.86~m} centerline.
 
-\subsection{Ablation: Box Center vs. Ground-Contact Assignment}
-Using the repository's pre-computed custom CCTV detections (\texttt{--backend labels --anchor compare}), Table~\ref{tab:anchor_ablation} compares the base paper's \texttt{center} anchor against our \texttt{ground} anchor across all 7 frames. In total, **23 vehicle lane/ROI assignments shifted** across the 7 images. On congested frames such as \texttt{vehicle\_02.jpg} and \texttt{vehicle\_03.jpg}, the box-center anchor undercounted ROI occupancy (15 vs.\ 18 vehicles) because upper-zone detections shifted outside the ROI boundary.
+\subsection{Box Center vs. Ground-Contact Comparison}
+Running \texttt{--backend labels --anchor compare} tests box-center and ground-contact rules on identical saved CCTV detections. Out of 156 total boxes in Table~\ref{tab:anchor_ablation}, \textbf{23 changed either their lane or ROI status}. On busy scenes like \texttt{vehicle\_02.jpg} and \texttt{vehicle\_03.jpg}, box-center checks lost 3 upper-edge vehicles outside the ROI (15 vs.\ 18).
 
 \begin{table}[!t]
 \centering
-\caption{Center vs. Ground Anchor Comparison on \texttt{K109F} Labels}
+\caption{Center vs. Ground Anchor Comparison on \texttt{K109F} Labels.}
 \label{tab:anchor_ablation}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-\textbf{Frame} & \textbf{Total} & \textbf{Center ROI} & \textbf{Ground ROI} & \textbf{Shifted} & \textbf{Density (veh/km/lane)} \\
+\textbf{Frame} & \textbf{Total} & \textbf{Center ROI} & \textbf{Ground ROI} & \textbf{Shifted} & \textbf{Density (veh/km/ln)} \\
 \midrule
 \texttt{vehicle\_01.jpg} & 14 & 9 & 9 & 2 & 32.22 (Heavy) \\
 \texttt{vehicle\_02.jpg} & 32 & 15 & 18 & 4 & 64.44 (Congested) \\
@@ -210,11 +227,11 @@ Using the repository's pre-computed custom CCTV detections (\texttt{--backend la
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:perlane_shift} details the per-lane count shifts on \texttt{vehicle\_01.jpg} and \texttt{vehicle\_02.jpg}, while Fig.~\ref{fig:anchor_cmp} illustrates the semi-truck on \texttt{vehicle\_02.jpg} whose red box center (\texttt{X}) lands in \texttt{lane\_5} even though its bottom-center tire contact (green dot) is inside \texttt{lane\_4}.
+Table~\ref{tab:perlane_shift} lists lane-by-lane counts across four frames. On \texttt{vehicle\_02.jpg} (Fig.~\ref{fig:anchor_cmp}), the semi-truck's red box center (\texttt{X}) slips into \texttt{lane\_5} along the curve, while its green tire-contact dot sits squarely inside \texttt{lane\_4}.
 
 \begin{table}[!t]
 \centering
-\caption{Per-Lane Count Comparison: Center vs. Ground Anchor}
+\caption{Per-Lane Count Comparison: Center vs. Ground Anchor.}
 \label{tab:perlane_shift}
 \footnotesize
 \setlength{\tabcolsep}{4.5pt}
@@ -226,6 +243,10 @@ Table~\ref{tab:perlane_shift} details the per-lane count shifts on \texttt{vehic
 \texttt{vehicle\_01.jpg} & \texttt{ground} (Ours) & \textbf{1} & \textbf{2} & 0 & \textbf{2} & \textbf{4} \\
 \texttt{vehicle\_02.jpg} & \texttt{center} (Base) & 1 & 1 & 4 & 3 & 4 \\
 \texttt{vehicle\_02.jpg} & \texttt{ground} (Ours) & \textbf{2} & 1 & \textbf{6} & \textbf{4} & \textbf{3} \\
+\texttt{vehicle\_04.jpg} & \texttt{center} (Base) & 0 & 1 & 2 & 5 & 2 \\
+\texttt{vehicle\_04.jpg} & \texttt{ground} (Ours) & 0 & \textbf{2} & \textbf{1} & 5 & 2 \\
+\texttt{vehicle\_07.jpg} & \texttt{center} (Base) & 2 & 0 & 1 & 0 & 1 \\
+\texttt{vehicle\_07.jpg} & \texttt{ground} (Ours) & \textbf{0} & \textbf{1} & \textbf{2} & 0 & \textbf{2} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -233,16 +254,16 @@ Table~\ref{tab:perlane_shift} details the per-lane count shifts on \texttt{vehic
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.92\linewidth]{figures/fig_anchor_comparison.jpg}
-\caption{Per-lane ground-contact vs.\ box-center comparison on \texttt{vehicle\_02.jpg}. Yellow boxes mark shifted vehicles; the semi-truck's center (\texttt{X}) shifts to \texttt{L5} while its ground contact lies in \texttt{L4}.}
+\caption{Per-lane ground-contact vs.\ box-center comparison on \texttt{vehicle\_02.jpg}. Yellow boxes highlight shifted vehicles; the semi-truck's center (\texttt{X}) falls in \texttt{L5} while its ground contact sits in \texttt{L4}.}
 \label{fig:anchor_cmp}
 \end{figure}
 
-\subsection{Multi-Class YOLOv5 and PCE Density Evaluation}
-To evaluate multi-class PCE density, we ran live \texttt{yolov5s.pt} inference at \texttt{--imgsz 1280} with \texttt{--anchor compare}. As reported in Table~\ref{tab:pce_results} and visualized in Fig.~\ref{fig:pce_yolo}, heavy vehicles substantially alter effective density: on \texttt{vehicle\_07.jpg}, detecting \texttt{bus:1, car:3, truck:1} increases effective density from $17.90$~veh/km/lane to $28.64$~PCE/km/lane (\texttt{Heavy}). Across all 7 frames, mean effective density rises by \textbf{35.3\%} (from $8.69$~veh/km/lane to $11.76$~PCE/km/lane), while 3 additional lane-shift errors are corrected.
+\subsection{Live YOLOv5 Multi-Class PCE Results}
+Running live \texttt{yolov5s.pt} at \texttt{--imgsz 1280} with \texttt{--anchor compare} produces Table~\ref{tab:pce_results} and Fig.~\ref{fig:pce_yolo}. On \texttt{vehicle\_07.jpg}, detecting \texttt{bus:1, car:3, truck:1} reads 17.90~veh/km/lane raw (\texttt{Moderate}), yet PCE weighting pushes it to \textbf{28.64~PCE/km/lane (\texttt{Heavy})}. Across the seven images, mean effective density increases by \textbf{35.3\%} (8.69 to 11.76) alongside 3 corrected lane shifts. Fig.~\ref{fig:charts} summarizes both experiments across all seven frames.
 
 \begin{table}[!t]
 \centering
-\caption{Live YOLOv5 Multi-Class PCE Density Results on \texttt{K109F}}
+\caption{Live YOLOv5 Multi-Class PCE Results on \texttt{K109F}.}
 \label{tab:pce_results}
 \footnotesize
 \setlength{\tabcolsep}{3.2pt}
@@ -266,19 +287,26 @@ To evaluate multi-class PCE density, we ran live \texttt{yolov5s.pt} inference a
 \begin{figure}[!t]
 \centering
 \includegraphics[width=0.92\linewidth]{figures/fig_pce_yolov5.jpg}
-\caption{Live YOLOv5 multi-class PCE density and lane-shift correction on \texttt{vehicle\_02.jpg} (\texttt{car:3, truck:1} $\rightarrow$ 5.5~PCE; \texttt{truck [L4] (L5->L4)}).}
+\caption{Live YOLOv5 multi-class PCE output on \texttt{vehicle\_02.jpg} (\texttt{car:3, truck:1} $\rightarrow$ 5.5~PCE; \texttt{truck [L4] (L5->L4)}).}
 \label{fig:pce_yolo}
 \end{figure}
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/fig_results_charts.png}
+\caption{Frame-by-frame results on \texttt{K109F} (V1--V7): (a) box-center vs.\ ground-contact ROI counts and shifted vehicles; (b) live YOLOv5 unweighted vs.\ PCE-weighted density against Moderate and Heavy thresholds.}
+\label{fig:charts}
+\end{figure*}
+
 \section{Limitations and Future Work}
 
-Four limitations define the current scope: (1)~\textbf{Generic COCO Recall Gap}: Out-of-the-box \texttt{yolov5s.pt} misses small, steep-angle vehicles on $320 \times 240$-origin CCTV footage (mean 2.43 vs.\ 13.86 vehicles with custom CCTV weights). Retaining multi-class detection heads when training on the \texttt{LP hybrid} traffic dataset~\cite{hu2023} will combine high recall with accurate PCE weighting. (2)~\textbf{Static-Frame vs.\ Continuous Video Evaluation}: While the \texttt{UltralyticsDetector} backend integrates ByteTrack tracking, current quantitative validation uses the 7 static \texttt{K109F} snapshots; evaluating continuous multi-hour video for speed ($v$) and flow ($q = k \cdot v$) remains future work. (3)~\textbf{Manual Calibration Assumptions}: \texttt{MVCalib} still relies on manual \texttt{LabelMe} keypoints and assumes zero lens distortion. (4)~\textbf{Nighttime Glare}: Headlight dazzle and wet-road reflections remain challenging for RGB detectors.
+Four constraints remain open in the current build. Out-of-the-box COCO weights (\texttt{yolov5s.pt}) miss tiny, angled vehicles on upscaled $320 \times 240$ CCTV frames (2.43 mean boxes vs.\ 13.86 in the custom labels), so training a multi-class CCTV detector~\cite{hu2023} is a clear next step. Our experiments here run on seven static images rather than continuous video, even though the \texttt{ultralytics} backend already supports ByteTrack IDs for future speed ($v$) and flow ($q = k \cdot v$) measurement. Camera calibration still relies on manual \texttt{LabelMe} clicks and assumes zero lens distortion~\cite{hu2023,bhardwaj2018}, and evening headlight glare remains hard for standard RGB detectors.
 
 \section{Conclusion}
 
-We presented an end-to-end, resolution-aware traffic density estimation system built upon the camera calibration framework of Hu et al.~\cite{hu2023}. By replacing 2D bounding-box center lane assignment with calibrated \textbf{per-lane ground-contact projection} and incorporating \textbf{multi-class PCE-weighted density}, the proposed pipeline directly overcomes two key bottlenecks of the baseline approach. Experimental results on the Hong Kong \texttt{K109F} benchmark verify 23 corrected vehicle lane/ROI assignments and demonstrate how PCE weighting captures heavy-vehicle congestion effects missed by unweighted counts.
+We built a working traffic density estimation pipeline on top of the camera calibration stage of Hu et al.~\cite{hu2023}. Checking lane polygons at each vehicle's bottom-center tire point instead of its 2D box center fixed 23 lane and boundary misplacements across seven \texttt{K109F} frames, while multi-class PCE weights raised measured congestion density by 35.3\% when trucks and buses appeared.
 
-\begin{thebibliography}{10}
+\begin{thebibliography}{12}
 \bibitem{hu2023} Z. Hu, W. H. K. Lam, S. C. Wong, A. H. F. Chow, and W. Ma, ``Turning traffic surveillance cameras into intelligent sensors for traffic density estimation,'' \textit{Complex \& Intelligent Systems}, vol. 9, pp. 7171--7195, 2023, doi: 10.1007/s40747-023-01117-0.
 \bibitem{zhang2000} Z. Zhang, ``A flexible new technique for camera calibration,'' \textit{IEEE Trans. Pattern Anal. Mach. Intell.}, vol. 22, no. 11, pp. 1330--1334, 2000, doi: 10.1109/34.888718.
 \bibitem{dubska2014} M. Dubsk\'a, A. Herout, and J. Sochor, ``Automatic camera calibration for traffic understanding,'' in \textit{Proc. Brit. Mach. Vis. Conf. (BMVC)}, 2014, doi: 10.5244/C.28.42.
@@ -288,6 +316,9 @@ We presented an end-to-end, resolution-aware traffic density estimation system b
 \bibitem{jocher2020} G. Jocher et al., ``Ultralytics YOLOv5,'' Zenodo, 2020, doi: 10.5281/zenodo.4154370.
 \bibitem{zhang2022bytetrack} Y. Zhang et al., ``ByteTrack: Multi-object tracking by associating every detection box,'' in \textit{Proc. Eur. Conf. Comput. Vis. (ECCV)}, 2022, doi: 10.1007/978-3-031-20047-2\_1.
 \bibitem{hcm2016} Transportation Research Board, \textit{Highway Capacity Manual (HCM)}, 6th ed., National Academies Press, Washington, DC, 2016.
+\bibitem{bhardwaj2018} R. Bhardwaj, G. K. Tummala, G. Ramalingam, R. Ramjee, and P. Sinha, ``AutoCalib: Automatic traffic camera calibration at scale,'' \textit{ACM Trans. Sensor Netw.}, vol. 14, no. 3--4, 2018, doi: 10.1145/3199667.
+\bibitem{wu2010} Z. Wu and W. H. K. Lam, ``Using online CCTV image sequences for real-time traffic estimation,'' in \textit{Proc. 89th Annu. Meeting Transp. Res. Board (TRB)}, 2010.
+\bibitem{zhang2017} S. Zhang, G. Wu, J. P. Costeira, and J. M. F. Moura, ``FCN-rLSTM: Deep spatio-temporal neural networks for vehicle counting in city cameras,'' in \textit{Proc. IEEE Int. Conf. Comput. Vis. (ICCV)}, 2017, pp. 3667--3676, doi: 10.1109/ICCV.2017.396.
 \end{thebibliography}
 
 \end{document}
